@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { sequelize, Product, Purchase, PurchaseItem } from '../models';
-import { AppError } from '../errors';
+import { sequelize, Product, Purchase, PurchaseItem } from '../models/index.js';
+import { AppError } from '../errors.js';
 
 const router = Router();
 

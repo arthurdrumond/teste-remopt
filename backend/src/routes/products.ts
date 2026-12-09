@@ -1,11 +1,11 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { Op } from 'sequelize';
-import { Product } from '../models';
-import { asyncHandler } from '../errors';
+import { Product } from '../models/index.js';
+import { asyncHandler } from '../errors.js';
 
 const router = Router();
 
-router.get('/', asyncHandler(async (req, res) => {
+router.get('/', asyncHandler(async (req: Request, res: Response) => {
   const { search, page, pageSize } = req.query;
 
   const where = typeof search === 'string' && search.trim() !== ''
@@ -16,7 +16,7 @@ router.get('/', asyncHandler(async (req, res) => {
   const sizeNum = Math.max(parseInt(String(pageSize ?? '50'), 10) || 50, 1);
 
   const products = await Product.findAll({
-    where,
+    ...(where ? { where } : {}),
     order: [['id', 'ASC']],
     offset: (pageNum - 1) * sizeNum,
     limit: sizeNum,

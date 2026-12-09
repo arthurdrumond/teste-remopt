@@ -1,10 +1,10 @@
-import { Router } from 'express';
-import { Purchase, PurchaseItem, Product } from '../models';
-import { asyncHandler } from '../errors';
+import { Router, type Request, type Response } from 'express';
+import { Purchase, PurchaseItem, Product } from '../models/index.js';
+import { asyncHandler } from '../errors.js';
 
 const router = Router();
 
-router.get('/', asyncHandler(async (_req, res) => {
+router.get('/', asyncHandler(async (_req: Request, res: Response) => {
   const purchases = await Purchase.findAll({
     order: [['createdAt', 'DESC']],
     include: [
