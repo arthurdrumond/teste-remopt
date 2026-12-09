@@ -1,11 +1,9 @@
 import { Router, type Request, type Response } from 'express';
-import { Purchase, PurchaseItem, Product } from '../models/index.js';
+import { Purchase, PurchaseItem } from '../models/index.js';
 
 const router = Router();
 
-type PurchaseWithItems = Omit<Purchase, 'items'> & {
-  items: (Omit<PurchaseItem, 'product'> & { product: Product })[];
-};
+type PurchaseWithItems = Omit<Purchase, 'items'> & { items: PurchaseItem[] };
 
 router.get('/', async (_req: Request, res: Response) => {
   const purchases = (await Purchase.findAll({
@@ -14,13 +12,7 @@ router.get('/', async (_req: Request, res: Response) => {
       ['id', 'DESC'],
       [{ model: PurchaseItem, as: 'items' }, 'id', 'ASC'],
     ],
-    include: [
-      {
-        model: PurchaseItem,
-        as: 'items',
-        include: [{ model: Product, as: 'product' }],
-      },
-    ],
+    include: [{ model: PurchaseItem, as: 'items' }],
   })) as PurchaseWithItems[];
 
   res.json(
@@ -30,7 +22,7 @@ router.get('/', async (_req: Request, res: Response) => {
       totalCents: purchase.totalCents,
       items: purchase.items.map((item) => ({
         productId: item.productId,
-        name: item.product.name,
+        name: item.productName,
         quantity: item.quantity,
         unitPriceCents: item.unitPriceCents,
         subtotalCents: item.unitPriceCents * item.quantity,

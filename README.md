@@ -184,8 +184,10 @@ com quem exibe.
 preço unitário é lido do produto dentro da transação, e o total é somado no
 servidor. O cliente não consegue influenciar o valor da compra.
 
-**Preço gravado no item da compra.** `purchase_items.unit_price_cents` guarda o
-preço pago. Mudar o preço de um produto depois não reescreve o histórico.
+**Preço e nome gravados no item da compra.** `purchase_items` guarda o preço
+pago (`unit_price_cents`) e o nome do produto no momento da compra
+(`product_name`). Mudar o preço ou renomear um produto depois não reescreve o
+histórico: a compra mostra o que foi de fato comprado.
 
 **Tudo ou nada com transação gerenciada.** O checkout roda dentro de
 `sequelize.transaction(async (t) => ...)`, que faz commit quando o callback
@@ -290,6 +292,12 @@ carrinho e a troca do `try/catch` manual pela transação gerenciada. Cada ponto
 eu conferi antes de aplicar — o de deadlock e o de produto repetido viraram
 testes, que é como me convenci de que o problema era real e de que a correção
 resolve.
+
+Numa segunda revisão, a IA também me ajudou a encontrar um problema no
+histórico: o preço já era gravado no item da compra, mas o nome era lido do
+produto atual, então renomear um produto alterava compras antigas. Passei a
+gravar o nome junto com o preço e cobri o caso com um teste que renomeia o
+produto depois da compra.
 
 A segunda foi escrever código repetitivo: a maior parte dos casos de teste e
 este README. Os testes eu validei rodando a suíte contra o Postgres do Compose

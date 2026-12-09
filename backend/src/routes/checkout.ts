@@ -106,6 +106,7 @@ router.post('/', async (req: Request, res: Response) => {
       checkoutItems.map((item) => ({
         purchaseId: created.id,
         productId: item.productId,
+        productName: item.name,
         quantity: item.quantity,
         unitPriceCents: item.unitPriceCents,
       })),

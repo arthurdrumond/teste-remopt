@@ -42,7 +42,7 @@ describe('GET /purchases', () => {
     });
   });
 
-  it('mantém o preço pago mesmo depois de o produto mudar de preço', async () => {
+  it('mantém preço e nome da compra mesmo depois de o produto mudar', async () => {
     const [arroz] = await resetDatabase([{ name: 'Arroz 5kg', priceCents: 2990, stock: 10 }]);
 
     await request(app)
@@ -51,11 +51,13 @@ describe('GET /purchases', () => {
       .expect(201);
 
     arroz!.priceCents = 5000;
+    arroz!.name = 'Arroz Integral 5kg';
     await arroz!.save();
 
     const response = await request(app).get('/purchases');
 
     expect(response.body[0].items[0].unitPriceCents).toBe(2990);
+    expect(response.body[0].items[0].name).toBe('Arroz 5kg');
     expect(response.body[0].totalCents).toBe(2990);
   });
 
