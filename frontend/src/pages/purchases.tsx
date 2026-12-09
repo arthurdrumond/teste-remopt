@@ -16,6 +16,7 @@ import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import type { Purchase } from '../lib/types';
 import { ApiError, fetchPurchases } from '../lib/api';
 import { formatCents } from '../lib/money';
+import { primarySoft } from '../theme';
 
 export default function PurchasesPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -91,15 +92,15 @@ export default function PurchasesPage() {
                 <Divider sx={{ mb: 1.5 }} />
 
                 <Stack spacing={1}>
-                  {p.items.map((i, idx) => (
-                    <Stack key={idx} direction="row" alignItems="center" spacing={1.5}>
+                  {p.items.map((i) => (
+                    <Stack key={i.productId} direction="row" alignItems="center" spacing={1.5}>
                       <Avatar
                         variant="rounded"
                         sx={{
                           width: 32,
                           height: 32,
                           fontSize: 14,
-                          bgcolor: 'rgba(46,125,50,0.10)',
+                          bgcolor: primarySoft,
                           color: 'primary.dark',
                           fontWeight: 800,
                         }}

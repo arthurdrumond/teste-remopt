@@ -20,6 +20,7 @@ import { useCart } from '../hooks/useCart';
 import CategoryIcon from './CategoryIcon';
 import { formatCents } from '../lib/money';
 import { checkout, ApiError } from '../lib/api';
+import { primarySoft } from '../theme';
 
 export default function CartPanel({ onStockChanged }: { onStockChanged: () => void }) {
   const { items, count, updateQuantity, removeItem, clear, totalCents } = useCart();
@@ -87,7 +88,7 @@ export default function CartPanel({ onStockChanged }: { onStockChanged: () => vo
               <Stack key={i.product.id} direction="row" spacing={1.5} alignItems="center">
                 <Avatar
                   variant="rounded"
-                  sx={{ bgcolor: 'rgba(46,125,50,0.10)', color: 'primary.dark' }}
+                  sx={{ bgcolor: primarySoft, color: 'primary.dark' }}
                 >
                   <CategoryIcon category={i.product.category} fontSize="small" />
                 </Avatar>

@@ -18,6 +18,7 @@ import { Product } from '../lib/types';
 import { formatCents } from '../lib/money';
 import { useCart } from '../hooks/useCart';
 import CategoryIcon, { CATEGORY_LABELS } from './CategoryIcon';
+import { primarySoft } from '../theme';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addItem, items } = useCart();
@@ -51,7 +52,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <Chip
         size="small"
         label={`${remaining} em estoque`}
-        sx={{ bgcolor: 'rgba(46,125,50,0.10)', color: 'primary.dark' }}
+        sx={{ bgcolor: primarySoft, color: 'primary.dark' }}
       />
     );
   }

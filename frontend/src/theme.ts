@@ -1,9 +1,13 @@
-import { createTheme } from '@mui/material/styles';
+import { alpha, createTheme } from '@mui/material/styles';
+
+const primaryMain = '#2e7d32';
+
+export const primarySoft = alpha(primaryMain, 0.1);
 
 const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#2e7d32', dark: '#1b5e20', light: '#4caf50', contrastText: '#ffffff' },
+    primary: { main: primaryMain, dark: '#1b5e20', light: '#4caf50', contrastText: '#ffffff' },
     secondary: { main: '#f59e0b', contrastText: '#ffffff' },
     success: { main: '#16a34a' },
     error: { main: '#dc2626' },
@@ -56,7 +60,7 @@ const theme = createTheme({
           '&:hover': {
             transform: 'translateY(-3px)',
             boxShadow: '0 14px 30px rgba(16,40,30,0.12)',
-            borderColor: 'rgba(46,125,50,0.35)',
+            borderColor: alpha(primaryMain, 0.35),
           },
         },
       },
@@ -70,8 +74,8 @@ const theme = createTheme({
       styleOverrides: {
         root: { borderRadius: 10 },
         containedPrimary: {
-          boxShadow: '0 4px 12px rgba(46,125,50,0.28)',
-          '&:hover': { boxShadow: '0 6px 18px rgba(46,125,50,0.38)' },
+          boxShadow: `0 4px 12px ${alpha(primaryMain, 0.28)}`,
+          '&:hover': { boxShadow: `0 6px 18px ${alpha(primaryMain, 0.38)}` },
         },
       },
     },
