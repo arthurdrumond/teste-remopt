@@ -1,10 +1,12 @@
 import { Model, DataTypes } from 'sequelize';
 import type { Optional } from 'sequelize';
 import { sequelize } from '../config/database.js';
+import { CATEGORIES, type Category } from '../categories.js';
 
 interface ProductAttributes {
   id: number;
   name: string;
+  category: Category;
   priceCents: number;
   stock: number;
   createdAt?: Date;
@@ -15,6 +17,7 @@ type ProductCreationAttributes = Optional<ProductAttributes, 'id' | 'createdAt'>
 export class Product extends Model<ProductAttributes, ProductCreationAttributes> implements ProductAttributes {
   declare id: number;
   declare name: string;
+  declare category: Category;
   declare priceCents: number;
   declare stock: number;
   declare readonly createdAt: Date;
@@ -30,6 +33,11 @@ Product.init(
     name: {
       type: DataTypes.STRING,
       allowNull: false,
+    },
+    category: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: { isIn: [[...CATEGORIES]] },
     },
     priceCents: {
       type: DataTypes.INTEGER,

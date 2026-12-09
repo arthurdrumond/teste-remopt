@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
-import { sequelize } from '../src/models/index.js';
+import { sequelize, Product } from '../src/models/index.js';
+import type { Category } from '../src/categories.js';
 import { resetDatabase } from './helpers.js';
 
 afterAll(async () => {
@@ -21,6 +22,33 @@ describe('GET /products', () => {
     expect(response.body).toHaveLength(2);
     expect(response.body[0]).toMatchObject({ name: 'Arroz 5kg', stock: 10, available: true });
     expect(response.body[1]).toMatchObject({ name: 'Café 500g', stock: 0, available: false });
+  });
+
+  it('devolve a categoria de cada produto', async () => {
+    await resetDatabase([
+      { name: 'Arroz 5kg', category: 'graos', priceCents: 2990, stock: 10 },
+      { name: 'Refrigerante 2L', category: 'bebidas', priceCents: 899, stock: 4 },
+    ]);
+
+    const response = await request(app).get('/products');
+
+    expect(response.body.map((product: { category: string }) => product.category)).toEqual([
+      'graos',
+      'bebidas',
+    ]);
+  });
+
+  it('recusa categoria fora da lista', async () => {
+    await resetDatabase();
+
+    await expect(
+      Product.create({
+        name: 'Sabão',
+        category: 'limpeza' as Category,
+        priceCents: 500,
+        stock: 1,
+      })
+    ).rejects.toThrow();
   });
 
   it('filtra por nome', async () => {

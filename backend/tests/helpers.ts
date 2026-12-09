@@ -1,5 +1,6 @@
 import { sequelize, Product } from '../src/models/index.js';
 import { ensureConstraints } from '../src/db/constraints.js';
+import type { Category } from '../src/categories.js';
 
 const databaseName = sequelize.getDatabaseName();
 
@@ -11,6 +12,7 @@ if (!databaseName.endsWith('_test')) {
 
 interface SeedProduct {
   name: string;
+  category?: Category;
   priceCents: number;
   stock: number;
 }
@@ -23,5 +25,7 @@ export async function resetDatabase(products: SeedProduct[] = []): Promise<Produ
     return [];
   }
 
-  return Product.bulkCreate(products);
+  return Product.bulkCreate(
+    products.map((product) => ({ category: 'mercearia' as const, ...product }))
+  );
 }

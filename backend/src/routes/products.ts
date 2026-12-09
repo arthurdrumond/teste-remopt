@@ -25,6 +25,7 @@ router.get('/', async (req: Request, res: Response) => {
     products.map((p) => ({
       id: p.id,
       name: p.name,
+      category: p.category,
       priceCents: p.priceCents,
       stock: p.stock,
       available: p.stock > 0,
