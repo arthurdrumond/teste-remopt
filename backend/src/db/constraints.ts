@@ -1,8 +1,5 @@
 import { sequelize } from '../config/database.js';
 
-// Sequelize validators run in the application, so they are bypassed by
-// decrement() and by any raw update. The CHECK is the last line of defence
-// that makes overselling impossible, even outside this codebase.
 export async function ensureConstraints(): Promise<void> {
   await sequelize.query(`
     DO $$
