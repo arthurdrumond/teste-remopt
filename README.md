@@ -1,17 +1,16 @@
 # Mercado Online
 
 Mercado online com listagem de produtos, carrinho, finalização de compra e histórico.
-Este repositório contém, hoje, o banco de dados e a API. O frontend ainda não foi
-implementado — veja [O que ficou faltando](#o-que-ficou-faltando).
 
 ## Tecnologias
 
-| Camada  | Tecnologia                              |
-| ------- | --------------------------------------- |
-| API     | Node.js, TypeScript, Express 5          |
-| Banco   | PostgreSQL 16, acessado com Sequelize 6 |
-| Testes  | Vitest e Supertest                      |
-| Ambiente| Docker e Docker Compose                 |
+| Camada   | Tecnologia                                      |
+| -------- | ----------------------------------------------- |
+| Frontend | Next.js 14, React 18, TypeScript, MUI 5, Redux Toolkit |
+| API      | Node.js, TypeScript, Express 5                  |
+| Banco    | PostgreSQL 16, acessado com Sequelize 6         |
+| Testes   | Vitest e Supertest                              |
+| Ambiente | Docker e Docker Compose                         |
 
 ## Como rodar
 
@@ -21,10 +20,11 @@ Na raiz do repositório:
 docker compose up --build
 ```
 
-| Serviço | Endereço                |
-| ------- | ----------------------- |
-| API     | <http://localhost:3333> |
-| Banco   | `localhost:5432`        |
+| Serviço  | Endereço                |
+| -------- | ----------------------- |
+| Tela     | <http://localhost:3000> |
+| API      | <http://localhost:3333> |
+| Banco    | `localhost:5432`        |
 
 Não é necessário rodar `npm install` nem criar o banco à mão. Na subida, a API
 cria as tabelas, garante a constraint de estoque e, se a tabela de produtos
@@ -93,8 +93,8 @@ Lista os produtos.
 
 ```json
 [
-  { "id": 1, "name": "Arroz 5kg", "priceCents": 2990, "stock": 12, "available": true },
-  { "id": 3, "name": "Café 500g", "priceCents": 1850, "stock": 0, "available": false }
+  { "id": 1, "name": "Arroz 5kg", "category": "graos", "priceCents": 2990, "stock": 12, "available": true },
+  { "id": 3, "name": "Café 500g", "category": "matinais", "priceCents": 1850, "stock": 0, "available": false }
 ]
 ```
 
@@ -231,21 +231,49 @@ e a constraint `CHECK` só existem no Postgres.
 **Tipagem dos includes.** O histórico descreve o resultado do eager loading em
 um único tipo, em vez de usar `any` em cada acesso de propriedade.
 
+**Carrinho no Redux Toolkit.** O carrinho é um slice (`src/store/cartSlice.ts`)
+e as regras dele — quantidade nunca acima do estoque, produto repetido somado
+ao item existente — ficam nos reducers, que são funções puras e fáceis de
+testar isoladamente. Total e contagem de itens são seletores memoizados, então
+a barra de navegação e o painel do carrinho leem o mesmo valor em vez de cada
+um recalcular. Os componentes não falam com o Redux diretamente: usam o hook
+`useCart()`, que esconde `dispatch` e seletores. O store é criado uma vez por
+instância do app, e não como singleton de módulo, para que o servidor do
+Next.js nunca compartilhe estado entre requisições.
+
+**Carrinho salvo no navegador.** O carrinho é gravado no `localStorage` e
+sobrevive a um recarregamento da página. A leitura só acontece depois que a
+página monta no navegador: o servidor sempre renderiza o carrinho vazio, e
+ler antes disso faria o HTML do servidor e o do navegador divergirem.
+
+**Carrinho sincronizado com o estoque.** Toda vez que a lista de produtos é
+recarregada — depois de uma compra, inclusive uma recusada por falta de
+estoque — o carrinho troca os produtos guardados pelos atuais e reduz as
+quantidades que passaram do estoque. Assim o limite do carrinho nunca fica
+preso a um estoque antigo.
+
+**A URL da API é fixada no build.** O navegador é quem chama a API, então
+`NEXT_PUBLIC_API_URL` aponta para `http://localhost:3333`, o endereço visto
+da máquina de quem abre a tela, e não para o nome do serviço dentro da rede
+do Docker.
+
+**Categoria como lista fechada.** Cada produto tem uma `category` entre
+`graos`, `bebidas`, `matinais`, `padaria` e `mercearia`, validada pelo modelo.
+A tela usa a categoria para escolher o ícone do card, em vez de tentar
+adivinhar pelo nome — adivinhar quebraria com qualquer produto novo. A lista
+fica em `backend/src/categories.ts`; o rótulo em português e o ícone de cada
+uma ficam no frontend, que é quem os exibe.
+
 ## O que ficou faltando
 
-- **O frontend.** É a maior parte pendente: Next.js com React, TypeScript e
-  MUI, com a lista de produtos, o carrinho (quantidade limitada ao estoque,
-  subtotais e total), a finalização com mensagem de erro clara e a tela de
-  histórico. O serviço ainda não está no `docker compose`, então hoje o
-  `docker compose up --build` sobe banco e API, e não a tela.
-- **Metadados de paginação.** `GET /products` aceita `page` e `pageSize`, mas
-  devolve só o array. Faltou o total de registros para a tela montar o
+- **Paginação na tela.** `GET /products` aceita `page` e `pageSize`, mas
+  devolve só o array, sem o total de registros, e a tela ainda não tem
   paginador.
 - **Cadastro e edição de produtos**, a tela de administração opcional.
 - **Migrações versionadas**, no lugar do `sync()`.
-- **Testes de frontend**, que dependem do frontend existir.
+- **Testes de frontend.**
 
-Com mais tempo, a ordem seria: frontend completo, metadados de paginação,
+Com mais tempo, a ordem seria: testes de frontend, paginação completa,
 migrações e, por último, a tela de administração.
 
 ## Uso de IA
