@@ -11,9 +11,19 @@ async function start() {
   await ensureConstraints();
   await seedIfEmpty();
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Backend rodando na porta ${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(async () => {
+      await sequelize.close();
+      process.exit(0);
+    });
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 start().catch((err) => {
