@@ -1,34 +1,53 @@
 import { Router, type Request, type Response } from 'express';
 import { Op } from 'sequelize';
+import { z } from 'zod';
 import { Product } from '../models/index.js';
+import { AppError } from '../errors.js';
 
 const router = Router();
 
+const MAX_PAGE_SIZE = 100;
+
+const productsQuerySchema = z.object({
+  search: z.string({ error: 'search deve aparecer uma vez só' }).trim().optional(),
+  page: z.coerce
+    .number({ error: 'page deve ser um número' })
+    .int({ error: 'page deve ser um número inteiro' })
+    .min(1, { error: 'page deve ser maior que zero' })
+    .default(1),
+  pageSize: z.coerce
+    .number({ error: 'pageSize deve ser um número' })
+    .int({ error: 'pageSize deve ser um número inteiro' })
+    .min(1, { error: 'pageSize deve ser maior que zero' })
+    .max(MAX_PAGE_SIZE, { error: `pageSize deve ser no máximo ${MAX_PAGE_SIZE}` })
+    .default(50),
+});
+
 router.get('/', async (req: Request, res: Response) => {
-  const { search, page, pageSize } = req.query;
+  const parsed = productsQuerySchema.safeParse(req.query);
 
-  const where = typeof search === 'string' && search.trim() !== ''
-    ? { name: { [Op.iLike]: `%${search.trim()}%` } }
-    : undefined;
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues;
+    throw new AppError(400, `Parâmetros inválidos: ${issue?.message ?? 'verifique a busca'}`);
+  }
 
-  const pageNum = Math.max(parseInt(String(page ?? '1'), 10) || 1, 1);
-  const sizeNum = Math.max(parseInt(String(pageSize ?? '50'), 10) || 50, 1);
+  const { search, page, pageSize } = parsed.data;
 
   const products = await Product.findAll({
-    ...(where ? { where } : {}),
+    ...(search ? { where: { name: { [Op.iLike]: `%${search}%` } } } : {}),
     order: [['id', 'ASC']],
-    offset: (pageNum - 1) * sizeNum,
-    limit: sizeNum,
+    offset: (page - 1) * pageSize,
+    limit: pageSize,
   });
 
   res.json(
-    products.map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-      priceCents: p.priceCents,
-      stock: p.stock,
-      available: p.stock > 0,
+    products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      priceCents: product.priceCents,
+      stock: product.stock,
+      available: product.stock > 0,
     }))
   );
 });

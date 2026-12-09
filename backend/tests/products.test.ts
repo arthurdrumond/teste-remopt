@@ -79,6 +79,21 @@ describe('GET /products', () => {
   });
 });
 
+describe('GET /products com parâmetros inválidos', () => {
+  it('recusa pageSize acima do limite', async () => {
+    const response = await request(app).get('/products').query({ pageSize: 1000 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toContain('no máximo 100');
+  });
+
+  it('recusa page que não é número', async () => {
+    const response = await request(app).get('/products').query({ page: 'abc' });
+
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('rotas desconhecidas', () => {
   it('responde 404', async () => {
     const response = await request(app).get('/nao-existe');

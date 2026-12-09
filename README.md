@@ -89,7 +89,10 @@ Lista os produtos.
 | ---------- | ------ | ------ | -------------------------------- |
 | `search`   | string | —      | Filtra por nome, sem diferenciar maiúsculas |
 | `page`     | number | `1`    | Página                           |
-| `pageSize` | number | `50`   | Itens por página                 |
+| `pageSize` | number | `50`   | Itens por página, no máximo 100  |
+
+Parâmetro inválido — `page` que não é número, `pageSize` acima de 100 —
+responde `400` dizendo qual parâmetro está errado.
 
 ```json
 [
