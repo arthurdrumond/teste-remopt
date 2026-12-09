@@ -12,8 +12,3 @@ if (!connectionUrl) {
 export const sequelize = new Sequelize(connectionUrl, {
   logging: false,
 });
-
-export async function connectDatabase(): Promise<void> {
-  await sequelize.authenticate();
-  console.log('Conectado ao Postgres');
-}

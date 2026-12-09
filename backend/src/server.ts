@@ -1,27 +1,22 @@
-import express from 'express'
-import { Router } from 'express';
-import type { Request, Response } from 'express';
-import { connectDatabase } from './config/database.js';
+import app from './app.js';
+import { sequelize } from './config/database.js';
+import { ensureConstraints } from './db/constraints.js';
+import { seedIfEmpty } from './seed.js';
 
-const app = express();
-
-const route = Router()
-
-app.use(express.json())
-
-route.get('/', (req: Request, res: Response) => {
-  res.json({ message: 'hello world with Typescript' })
-})
-
-app.use(route)
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3333;
 
 async function start() {
-  await connectDatabase();
+  await sequelize.authenticate();
+  await sequelize.sync();
+  await ensureConstraints();
+  await seedIfEmpty();
 
-  app.listen(3333, () => console.log('server running on port 3333'));
+  app.listen(PORT, () => {
+    console.log(`Backend rodando na porta ${PORT}`);
+  });
 }
 
 start().catch((err) => {
-  console.error('Falha ao iniciar o servidor:', err);
+  console.error('Falha ao iniciar o servidor', err);
   process.exit(1);
 });
