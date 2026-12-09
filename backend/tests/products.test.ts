@@ -1,0 +1,61 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import app from '../src/app.js';
+import { sequelize } from '../src/models/index.js';
+import { resetDatabase } from './helpers.js';
+
+afterAll(async () => {
+  await sequelize.close();
+});
+
+describe('GET /products', () => {
+  it('lista produtos e marca os esgotados como indisponíveis', async () => {
+    await resetDatabase([
+      { name: 'Arroz 5kg', priceCents: 2990, stock: 10 },
+      { name: 'Café 500g', priceCents: 1850, stock: 0 },
+    ]);
+
+    const response = await request(app).get('/products');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(2);
+    expect(response.body[0]).toMatchObject({ name: 'Arroz 5kg', stock: 10, available: true });
+    expect(response.body[1]).toMatchObject({ name: 'Café 500g', stock: 0, available: false });
+  });
+
+  it('filtra por nome', async () => {
+    await resetDatabase([
+      { name: 'Arroz 5kg', priceCents: 2990, stock: 10 },
+      { name: 'Café 500g', priceCents: 1850, stock: 3 },
+    ]);
+
+    const response = await request(app).get('/products').query({ search: 'caf' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].name).toBe('Café 500g');
+  });
+
+  it('pagina os resultados', async () => {
+    await resetDatabase([
+      { name: 'Arroz 5kg', priceCents: 2990, stock: 10 },
+      { name: 'Café 500g', priceCents: 1850, stock: 3 },
+      { name: 'Sal 1kg', priceCents: 250, stock: 7 },
+    ]);
+
+    const response = await request(app).get('/products').query({ page: 2, pageSize: 2 });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].name).toBe('Sal 1kg');
+  });
+});
+
+describe('rotas desconhecidas', () => {
+  it('responde 404', async () => {
+    const response = await request(app).get('/nao-existe');
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe('Rota não encontrada');
+  });
+});
