@@ -1,11 +1,10 @@
 import { Router, type Request, type Response } from 'express';
 import { Op } from 'sequelize';
 import { Product } from '../models/index.js';
-import { asyncHandler } from '../errors.js';
 
 const router = Router();
 
-router.get('/', asyncHandler(async (req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   const { search, page, pageSize } = req.query;
 
   const where = typeof search === 'string' && search.trim() !== ''
@@ -31,6 +30,6 @@ router.get('/', asyncHandler(async (req: Request, res: Response) => {
       available: p.stock > 0,
     }))
   );
-}));
+});
 
 export default router;
