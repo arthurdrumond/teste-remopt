@@ -1,6 +1,7 @@
 import { Model, DataTypes } from 'sequelize';
 import type { Optional } from 'sequelize';
 import { sequelize } from '../config/database.js';
+import type { Product } from './Product.js';
 
 interface PurchaseItemAttributes {
   id: number;
@@ -21,6 +22,7 @@ export class PurchaseItem
   declare productId: number;
   declare quantity: number;
   declare unitPriceCents: number;
+  declare product?: Product;
 }
 
 PurchaseItem.init(

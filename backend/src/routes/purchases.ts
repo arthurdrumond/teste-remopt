@@ -1,34 +1,38 @@
 import { Router, type Request, type Response } from 'express';
 import { Purchase, PurchaseItem, Product } from '../models/index.js';
-import { asyncHandler } from '../errors.js';
 
 const router = Router();
 
-router.get('/', asyncHandler(async (_req: Request, res: Response) => {
-  const purchases = await Purchase.findAll({
+type PurchaseWithItems = Omit<Purchase, 'items'> & {
+  items: (Omit<PurchaseItem, 'product'> & { product: Product })[];
+};
+
+router.get('/', async (_req: Request, res: Response) => {
+  const purchases = (await Purchase.findAll({
     order: [['createdAt', 'DESC']],
     include: [
       {
         model: PurchaseItem,
         as: 'items',
-        include: [{ model: Product }],
+        include: [{ model: Product, as: 'product' }],
       },
     ],
-  });
+  })) as PurchaseWithItems[];
 
   res.json(
-    purchases.map((p: any) => ({
-      id: p.id,
-      createdAt: p.createdAt,
-      totalCents: p.totalCents,
-      items: p.items.map((i: any) => ({
-        productId: i.productId,
-        name: i.Product.name,
-        quantity: i.quantity,
-        unitPriceCents: i.unitPriceCents,
+    purchases.map((purchase) => ({
+      id: purchase.id,
+      createdAt: purchase.createdAt,
+      totalCents: purchase.totalCents,
+      items: purchase.items.map((item) => ({
+        productId: item.productId,
+        name: item.product.name,
+        quantity: item.quantity,
+        unitPriceCents: item.unitPriceCents,
+        subtotalCents: item.unitPriceCents * item.quantity,
       })),
     }))
   );
-}));
+});
 
 export default router;

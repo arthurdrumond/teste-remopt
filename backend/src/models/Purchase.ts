@@ -1,6 +1,7 @@
 import { Model, DataTypes } from 'sequelize';
 import type { Optional } from 'sequelize';
 import { sequelize } from '../config/database.js';
+import type { PurchaseItem } from './PurchaseItem.js';
 
 interface PurchaseAttributes {
   id: number;
@@ -14,6 +15,7 @@ export class Purchase extends Model<PurchaseAttributes, PurchaseCreationAttribut
   declare id: number;
   declare totalCents: number;
   declare readonly createdAt: Date;
+  declare items?: PurchaseItem[];
 }
 
 Purchase.init(
