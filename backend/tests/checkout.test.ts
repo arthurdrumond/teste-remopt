@@ -124,6 +124,16 @@ describe('POST /checkout', () => {
     expect(await Purchase.count()).toBe(0);
   });
 
+  it('recusa JSON inválido com 400', async () => {
+    const response = await request(app)
+      .post('/checkout')
+      .set('Content-Type', 'application/json')
+      .send('{"items": [');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBeDefined();
+  });
+
   it('recusa corpo da requisição mal formado', async () => {
     const response = await request(app).post('/checkout').send({ itens: 'arroz' });
 

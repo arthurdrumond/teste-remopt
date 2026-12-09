@@ -18,9 +18,24 @@ app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'Rota não encontrada' });
 });
 
+function clientErrorStatus(err: unknown): number | null {
+  if (typeof err !== 'object' || err === null || !('status' in err)) {
+    return null;
+  }
+
+  const { status } = err;
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+}
+
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({ error: err.message, ...(err.payload ?? {}) });
+    return;
+  }
+
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: 'Requisição inválida: verifique o corpo enviado' });
     return;
   }
 
