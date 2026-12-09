@@ -5,28 +5,38 @@ import { AppError } from '../errors.js';
 
 const router = Router();
 
-const checkoutSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        productId: z.number().int().positive(),
-        quantity: z.number().int().positive(),
-      })
-    )
-    .min(1)
-    .transform((items) => {
-      const quantityByProduct = new Map<number, number>();
+const positiveInteger = (field: string) =>
+  z
+    .number({ error: `${field} deve ser um número` })
+    .int({ error: `${field} deve ser um número inteiro` })
+    .positive({ error: `${field} deve ser maior que zero` });
 
-      for (const item of items) {
-        const current = quantityByProduct.get(item.productId) ?? 0;
-        quantityByProduct.set(item.productId, current + item.quantity);
-      }
-
-      return [...quantityByProduct]
-        .map(([productId, quantity]) => ({ productId, quantity }))
-        .sort((a, b) => a.productId - b.productId);
+const cartItemsSchema = z
+  .array(
+    z.object({
+      productId: positiveInteger('O id do produto'),
+      quantity: positiveInteger('A quantidade'),
     }),
-});
+    { error: 'O corpo precisa de uma lista de itens' }
+  )
+  .min(1, { error: 'O carrinho não pode estar vazio' })
+  .transform((items) => {
+    const quantityByProduct = new Map<number, number>();
+
+    for (const item of items) {
+      const current = quantityByProduct.get(item.productId) ?? 0;
+      quantityByProduct.set(item.productId, current + item.quantity);
+    }
+
+    return [...quantityByProduct]
+      .map(([productId, quantity]) => ({ productId, quantity }))
+      .sort((a, b) => a.productId - b.productId);
+  });
+
+const checkoutSchema = z.object(
+  { items: cartItemsSchema },
+  { error: 'O corpo precisa ser um objeto com a lista de itens' }
+);
 
 interface CheckoutItem {
   productId: number;
@@ -40,7 +50,8 @@ router.post('/', async (req: Request, res: Response) => {
   const parsed = checkoutSchema.safeParse(req.body);
 
   if (!parsed.success) {
-    throw new AppError(400, 'Dados inválidos: verifique os itens do carrinho');
+    const [issue] = parsed.error.issues;
+    throw new AppError(400, `Dados inválidos: ${issue?.message ?? 'verifique os itens do carrinho'}`);
   }
 
   const { items } = parsed.data;

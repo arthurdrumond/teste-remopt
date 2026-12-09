@@ -102,7 +102,7 @@ describe('POST /checkout', () => {
     const response = await request(app).post('/checkout').send({ items: [] });
 
     expect(response.status).toBe(400);
-    expect(response.body.error).toBeDefined();
+    expect(response.body.error).toContain('carrinho não pode estar vazio');
   });
 
   it('recusa quantidade zero ou negativa', async () => {
@@ -117,7 +117,9 @@ describe('POST /checkout', () => {
       .send({ items: [{ productId: arroz!.id, quantity: -2 }] });
 
     expect(zero.status).toBe(400);
+    expect(zero.body.error).toContain('A quantidade deve ser maior que zero');
     expect(negativa.status).toBe(400);
+    expect(negativa.body.error).toContain('A quantidade deve ser maior que zero');
 
     await arroz!.reload();
     expect(arroz!.stock).toBe(10);
@@ -138,6 +140,7 @@ describe('POST /checkout', () => {
     const response = await request(app).post('/checkout').send({ itens: 'arroz' });
 
     expect(response.status).toBe(400);
+    expect(response.body.error).toContain('lista de itens');
   });
 
   it('recusa produto que não existe', async () => {
