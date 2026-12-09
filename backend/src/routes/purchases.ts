@@ -9,7 +9,11 @@ type PurchaseWithItems = Omit<Purchase, 'items'> & {
 
 router.get('/', async (_req: Request, res: Response) => {
   const purchases = (await Purchase.findAll({
-    order: [['createdAt', 'DESC']],
+    order: [
+      ['createdAt', 'DESC'],
+      ['id', 'DESC'],
+      [{ model: PurchaseItem, as: 'items' }, 'id', 'ASC'],
+    ],
     include: [
       {
         model: PurchaseItem,

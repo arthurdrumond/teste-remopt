@@ -59,6 +59,27 @@ describe('GET /purchases', () => {
     expect(response.body[0].totalCents).toBe(2990);
   });
 
+  it('ordena da compra mais recente para a mais antiga', async () => {
+    const [arroz] = await resetDatabase([{ name: 'Arroz 5kg', priceCents: 2990, stock: 10 }]);
+
+    const primeira = await request(app)
+      .post('/checkout')
+      .send({ items: [{ productId: arroz!.id, quantity: 1 }] })
+      .expect(201);
+
+    const segunda = await request(app)
+      .post('/checkout')
+      .send({ items: [{ productId: arroz!.id, quantity: 2 }] })
+      .expect(201);
+
+    const response = await request(app).get('/purchases');
+
+    expect(response.body.map((purchase: { id: number }) => purchase.id)).toEqual([
+      segunda.body.id,
+      primeira.body.id,
+    ]);
+  });
+
   it('devolve lista vazia quando não houve compras', async () => {
     await resetDatabase();
 
