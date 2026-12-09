@@ -26,5 +26,30 @@ services:
     ports:
       - "3333:3333"
 
+  db_test:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: mercado
+      POSTGRES_PASSWORD: mercado
+      POSTGRES_DB: mercado_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mercado -d mercado_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  test:
+    build:
+      context: ./backend
+      target: build
+    profiles: ["test"]
+    environment:
+      TEST_DATABASE_URL: postgres://mercado:mercado@db_test:5432/mercado_test
+    depends_on:
+      db_test:
+        condition: service_healthy
+    command: npm test
+
 volumes:
   db_data:
