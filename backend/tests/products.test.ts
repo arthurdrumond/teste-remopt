@@ -64,6 +64,24 @@ describe('GET /products', () => {
     expect(response.body[0].name).toBe('Café 500g');
   });
 
+  it('trata % e _ da busca como texto, não como curinga', async () => {
+    await resetDatabase([
+      { name: 'Arroz 5kg', priceCents: 2990, stock: 10 },
+      { name: 'Sabão 100% natural', priceCents: 890, stock: 3 },
+      { name: 'Sal_grosso', priceCents: 450, stock: 3 },
+    ]);
+
+    const porcento = await request(app).get('/products').query({ search: '%' });
+    const sublinhado = await request(app).get('/products').query({ search: '_' });
+
+    expect(porcento.body.map((product: { name: string }) => product.name)).toEqual([
+      'Sabão 100% natural',
+    ]);
+    expect(sublinhado.body.map((product: { name: string }) => product.name)).toEqual([
+      'Sal_grosso',
+    ]);
+  });
+
   it('pagina os resultados', async () => {
     await resetDatabase([
       { name: 'Arroz 5kg', priceCents: 2990, stock: 10 },

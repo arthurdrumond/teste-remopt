@@ -23,6 +23,10 @@ const productsQuerySchema = z.object({
     .default(50),
 });
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 router.get('/', async (req: Request, res: Response) => {
   const parsed = productsQuerySchema.safeParse(req.query);
 
@@ -34,7 +38,7 @@ router.get('/', async (req: Request, res: Response) => {
   const { search, page, pageSize } = parsed.data;
 
   const products = await Product.findAll({
-    ...(search ? { where: { name: { [Op.iLike]: `%${search}%` } } } : {}),
+    ...(search ? { where: { name: { [Op.iLike]: `%${escapeLikePattern(search)}%` } } } : {}),
     order: [['id', 'ASC']],
     offset: (page - 1) * pageSize,
     limit: pageSize,
