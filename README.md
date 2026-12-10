@@ -21,9 +21,9 @@ rodar, depois como a API funciona e, no fim, as decisões que tomei e por quê.
 
 - Docker com Compose V2 (sintaxe `docker compose ...`, incluída no Docker
   Desktop recente e em qualquer distribuição com o plugin `docker-compose-plugin`).
-- As portas `3000`, `3333` e `5432` livres no host. Elas são expostas direto
-  pelo Compose: se você já tem um Postgres local em `5432` ou outro serviço em
-  `3000`, pare esse serviço antes ou ajuste o `docker-compose.yml`.
+- As portas `3000`, `3333` e `5432` livres no host. Se alguma estiver ocupada,
+  dá para trocar sem editar nada: veja
+  [Se alguma porta estiver ocupada](#se-alguma-porta-estiver-ocupada).
 
 ## Como rodar
 
@@ -57,6 +57,30 @@ Se quiser só confirmar que a API está no ar:
 ```bash
 curl http://localhost:3333/products
 ```
+
+### Se alguma porta estiver ocupada
+
+As portas 3000, 3333 e 5432 são só o padrão. Dá para trocar qualquer uma na
+hora de subir:
+
+```bash
+WEB_PORT=3001 API_PORT=3334 DB_PORT=5433 docker compose up --build
+```
+
+A tela passa a chamar a API na porta que você escolher em `API_PORT`.
+
+### Rodando a API fora do Docker
+
+Com o banco no ar (`docker compose up db`):
+
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Se você trocou o `DB_PORT`, ajuste a porta no `.env`.
 
 ## Telas
 
