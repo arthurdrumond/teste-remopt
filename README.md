@@ -62,11 +62,12 @@ curl http://localhost:3333/products
 
 ### Lista de produtos
 
-![Lista de produtos]()
+<img width="1904" height="887" alt="Screenshot from 2026-12-10 10-31-18" src="https://github.com/user-attachments/assets/9b6664f2-43cd-433f-bb38-d0004d1b287f" />
 
 ### Histórico de compras
 
-![Histórico de compras]()
+<img width="1904" height="887" alt="Screenshot from 2026-12-10 10-31-26" src="https://github.com/user-attachments/assets/7fbbfb50-b4dc-460e-b7aa-bcd707580ad4" />
+
 
 ## Como rodar os testes
 
