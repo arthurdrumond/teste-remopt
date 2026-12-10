@@ -2,7 +2,7 @@
 
 Um pequeno mercado online: você vê os produtos, monta um carrinho, finaliza a
 compra e depois consulta o histórico. Por trás disso tem uma API em Express,
-um banco Postgres e uma tela em Next.js, e tudo sobe com um único comando.
+um banco Postgres e um frontend em Next.js, e tudo sobe com um único comando.
 
 Escrevi este README pensando em quem vai avaliar o projeto: primeiro como
 rodar, depois como a API funciona e, no fim, as decisões que tomei e por quê.
@@ -16,6 +16,14 @@ rodar, depois como a API funciona e, no fim, as decisões que tomei e por quê.
 | Banco    | PostgreSQL 16, acessado com Sequelize 6                |
 | Testes   | Vitest e Supertest                                     |
 | Ambiente | Docker e Docker Compose                                |
+
+## Pré-requisitos
+
+- Docker com Compose V2 (sintaxe `docker compose ...`, incluída no Docker
+  Desktop recente e em qualquer distribuição com o plugin `docker-compose-plugin`).
+- As portas `3000`, `3333` e `5432` livres no host. Elas são expostas direto
+  pelo Compose: se você já tem um Postgres local em `5432` ou outro serviço em
+  `3000`, pare esse serviço antes ou ajuste o `docker-compose.yml`.
 
 ## Como rodar
 
@@ -38,6 +46,12 @@ subida a API cria as tabelas e cadastra 12 produtos de exemplo, com estoques
 variados. Dois deles já vêm esgotados (`Café 500g` e `Biscoito Recheado`), para
 dar para ver na tela como fica um produto indisponível.
 
+Para começar do zero (apagando o volume com os dados):
+
+```bash
+docker compose down -v
+```
+
 Se quiser só confirmar que a API está no ar:
 
 ```bash
@@ -53,14 +67,9 @@ docker compose --profile test run --rm test
 Esse comando sobe um Postgres separado, só para os testes, e roda a suíte
 contra ele. Seus dados do banco principal não são tocados.
 
-Para checar os tipos:
-
-```bash
-cd backend && npm run typecheck
-cd frontend && npm run typecheck && npm run lint
-```
-
 ### O que os testes cobrem
+
+A suíte tem 25 testes em três arquivos (`checkout`, `products`, `purchases`):
 
 - uma compra que dá certo, registra a compra e baixa o estoque;
 - uma compra recusada por falta de estoque, que não deixa nenhum rastro no
@@ -75,6 +84,41 @@ cd frontend && npm run typecheck && npm run lint
 - o histórico mantendo o preço e o nome do produto da hora da compra, mesmo
   que o produto mude depois;
 - a busca tratando `%` e `_` como texto, e os limites da paginação.
+
+## Verificação de tipos e lint
+
+A partir da raiz do repositório:
+
+```bash
+(cd backend && npm run typecheck)
+(cd frontend && npm run typecheck && npm run lint)
+```
+
+## Estrutura do repositório
+
+```
+backend/
+  src/
+    routes/       products, checkout, purchases
+    models/       Product, Purchase, PurchaseItem
+    db/           constraint CHECK (stock >= 0)
+    config/       conexão com o Postgres
+    categories.ts lista fechada de categorias
+    seed.ts       produtos iniciais (só se o banco estiver vazio)
+    errors.ts     AppError + middleware de erros em app.ts
+    app.ts        Express, rotas, 404 e tratamento de erros
+    server.ts     sync() + seed + escuta na porta
+  tests/          checkout, products, purchases, helpers
+frontend/
+  src/
+    pages/        index (loja) e purchases (histórico)
+    store/        cartSlice + CartPersistence (localStorage)
+    hooks/        useCart
+    components/   ProductGrid, ProductCard, CartPanel, Navbar, CategoryIcon
+    lib/          api, types e formatação de dinheiro
+    theme.ts      paleta MUI
+docker-compose.yml
+```
 
 ## Rotas da API
 
@@ -171,6 +215,8 @@ cada item são os da hora da compra, não os atuais.
 ]
 ```
 
+### Rotas desconhecidas
+
 Qualquer outra rota responde `404` com `{ "error": "Rota não encontrada" }`.
 
 ## Decisões e por quê
@@ -256,14 +302,13 @@ com um item por produto, e o estoque é conferido contra o total.
   não o container do frontend. Por isso a tela aponta para
   `http://localhost:3333`, e não para o nome do serviço dentro da rede do Docker.
 
-## Próximos Passos
+## Próximos passos
 
 - **Paginação na tela.** A API já aceita `page` e `pageSize`, mas não devolve o
   total de produtos, e a tela não tem paginador.
 - **Cadastro e edição de produtos**, a tela de administração opcional.
 - **Migrações versionadas** no lugar do `sync()`.
 - **Testes no frontend.**
-
 
 ## Uso de IA
 
