@@ -2,7 +2,7 @@
 
 Um pequeno mercado online: você vê os produtos, monta um carrinho, finaliza a
 compra e depois consulta o histórico. Por trás disso tem uma API em Express,
-um banco Postgres e uma tela em Next.js, e tudo sobe com um único comando.
+um banco Postgres e um frontend em Next.js, e tudo sobe com um único comando.
 
 Escrevi este README pensando em quem vai avaliar o projeto: primeiro como
 rodar, depois como a API funciona e, no fim, as decisões que tomei e por quê.
@@ -16,6 +16,14 @@ rodar, depois como a API funciona e, no fim, as decisões que tomei e por quê.
 | Banco    | PostgreSQL 16, acessado com Sequelize 6                |
 | Testes   | Vitest e Supertest                                     |
 | Ambiente | Docker e Docker Compose                                |
+
+## Pré-requisitos
+
+- Docker com Compose V2 (sintaxe `docker compose ...`, incluída no Docker
+  Desktop recente e em qualquer distribuição com o plugin `docker-compose-plugin`).
+- As portas `3000`, `3333` e `5432` livres no host. Elas são expostas direto
+  pelo Compose: se você já tem um Postgres local em `5432` ou outro serviço em
+  `3000`, pare esse serviço antes ou ajuste o `docker-compose.yml`.
 
 ## Como rodar
 
@@ -38,11 +46,27 @@ subida a API cria as tabelas e cadastra 12 produtos de exemplo, com estoques
 variados. Dois deles já vêm esgotados (`Café 500g` e `Biscoito Recheado`), para
 dar para ver na tela como fica um produto indisponível.
 
+Para começar do zero (apagando o volume com os dados):
+
+```bash
+docker compose down -v
+```
+
 Se quiser só confirmar que a API está no ar:
 
 ```bash
 curl http://localhost:3333/products
 ```
+
+## Telas
+
+### Lista de produtos
+
+![Lista de produtos]()
+
+### Histórico de compras
+
+![Histórico de compras]()
 
 ## Como rodar os testes
 
@@ -53,14 +77,9 @@ docker compose --profile test run --rm test
 Esse comando sobe um Postgres separado, só para os testes, e roda a suíte
 contra ele. Seus dados do banco principal não são tocados.
 
-Para checar os tipos:
-
-```bash
-cd backend && npm run typecheck
-cd frontend && npm run typecheck && npm run lint
-```
-
 ### O que os testes cobrem
+
+A suíte tem 25 testes em três arquivos (`checkout`, `products`, `purchases`):
 
 - uma compra que dá certo, registra a compra e baixa o estoque;
 - uma compra recusada por falta de estoque, que não deixa nenhum rastro no
@@ -75,6 +94,41 @@ cd frontend && npm run typecheck && npm run lint
 - o histórico mantendo o preço e o nome do produto da hora da compra, mesmo
   que o produto mude depois;
 - a busca tratando `%` e `_` como texto, e os limites da paginação.
+
+## Verificação de tipos e lint
+
+A partir da raiz do repositório:
+
+```bash
+(cd backend && npm run typecheck)
+(cd frontend && npm run typecheck && npm run lint)
+```
+
+## Estrutura do repositório
+
+```
+backend/
+  src/
+    routes/       products, checkout, purchases
+    models/       Product, Purchase, PurchaseItem
+    db/           constraint CHECK (stock >= 0)
+    config/       conexão com o Postgres
+    categories.ts lista fechada de categorias
+    seed.ts       produtos iniciais (só se o banco estiver vazio)
+    errors.ts     AppError + middleware de erros em app.ts
+    app.ts        Express, rotas, 404 e tratamento de erros
+    server.ts     sync() + seed + escuta na porta
+  tests/          checkout, products, purchases, helpers
+frontend/
+  src/
+    pages/        index (loja) e purchases (histórico)
+    store/        cartSlice + CartPersistence (localStorage)
+    hooks/        useCart
+    components/   ProductGrid, ProductCard, CartPanel, Navbar, CategoryIcon
+    lib/          api, types e formatação de dinheiro
+    theme.ts      paleta MUI
+docker-compose.yml
+```
 
 ## Rotas da API
 
@@ -171,6 +225,8 @@ cada item são os da hora da compra, não os atuais.
 ]
 ```
 
+### Rotas desconhecidas
+
 Qualquer outra rota responde `404` com `{ "error": "Rota não encontrada" }`.
 
 ## Decisões e por quê
@@ -256,7 +312,7 @@ com um item por produto, e o estoque é conferido contra o total.
   não o container do frontend. Por isso a tela aponta para
   `http://localhost:3333`, e não para o nome do serviço dentro da rede do Docker.
 
-## Próximos Passos
+## Próximos passos
 
 - **Paginação na tela.** A API já aceita `page` e `pageSize`, mas não devolve o
   total de produtos, e a tela não tem paginador.
@@ -264,28 +320,26 @@ com um item por produto, e o estoque é conferido contra o total.
 - **Migrações versionadas** no lugar do `sync()`.
 - **Testes no frontend.**
 
-
 ## Uso de IA
 
-Usei IA (Claude Code) como apoio em duas frentes.
+Usei IA (Claude Code) como apoio em ambos backend e frontend.
 
 A primeira foi revisão. Pedi uma leitura crítica da API que eu já tinha
 escrito, e ela apontou o risco de deadlock ao travar os produtos na ordem em
 que o cliente mandava, as consultas repetidas para cada item, o caso do mesmo
 produto aparecendo duas vezes no carrinho e a troca do `try/catch` manual pela
 transação gerenciada. Conferi cada ponto antes de aplicar. O deadlock e o
-produto repetido viraram testes, e foi assim que me convenci de que o problema
-era real e de que a correção resolvia.
+produto repetido viraram testes, e foi assim que validei a correção do problema apontado.
 
 Numa segunda revisão, a IA me ajudou a achar um problema no histórico: o preço
 já ficava gravado na compra, mas o nome vinha do produto atual, então renomear
 um produto mudava compras antigas. Passei a gravar o nome junto com o preço e
 escrevi um teste que renomeia o produto depois da compra.
 
-A segunda frente foi escrever a parte mais repetitiva: boa parte dos casos de
+A segunda situação foi escrever a parte mais repetitiva: boa parte dos casos de
 teste e este README. Validei os testes rodando a suíte contra o Postgres do
 Compose e, em alguns pontos, quebrando o código de propósito para ver o teste
-falhar. Um teste que nunca falhou não prova muita coisa.
+falhar. Pedi a estrutura inicial deste README e realizei modificações que achei pertinentes. Por fim, a IA me auxiliou a realizar o web design da página, baseando-se nos fluxos de usuário que forneci de contexto
 
 O que eu não deleguei foram as rotas e a parte de Docker. Os três roteadores
 da API, o `Dockerfile` e o `docker-compose.yml` fui eu que escrevi; a IA só
